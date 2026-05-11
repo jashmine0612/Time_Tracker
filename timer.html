@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Time Tracker</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body {
+     background: #355C7D;  /* fallback for old browsers */
+background: -webkit-linear-gradient(to right, #C06C84, #6C5B7B, #355C7D);  /* Chrome 10-25, Safari 5.1-6 */
+background: linear-gradient(to right, #C06C84, #6C5B7B, #355C7D); /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+
+
+      font-family: sans-serif;
+      height: 100vh;
+      margin: 0;
+      color: white;
+      padding: 40px;
+      padding-bottom: 100px; /* space for bottom nav */
+         }
+    .progress-ring {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: auto;
+    }
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 10;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .progress-ring .background {
+      stroke: #333;
+    }
+    .progress-ring .progress {
+      stroke: #a64ff0;
+      stroke-linecap: round;
+    }
+    .timer-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+    }
+    .task-history {
+      margin-top: 30px;
+    }
+    .task-item {
+     background: #c21500;  /* fallback for old browsers */
+background: -webkit-linear-gradient(to right, #ffc500, #c21500);  /* Chrome 10-25, Safari 5.1-6 */
+background: linear-gradient(to right, #ffc500, #c21500); /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #1f1f1f;
+      border-top: 1px solid #444;
+      padding: 10px;
+    }
+    .nav-bar button {
+     
+         .btn-grad {background-image: linear-gradient(to right, #FC354C 0%, #0ABFBC  51%, #FC354C  100%)}
+         .btn-grad {
+            margin: 10px;
+            padding: 15px 45px;
+            text-align: center;
+            text-transform: uppercase;
+            transition: 0.5s;
+            background-size: 200% auto;
+            color: white;            
+            box-shadow: 0 0 20px #eee;
+            border-radius: 10px;
+            display: block;
+          }
+
+          .btn-grad:hover {
+            color: #fff;
+            text-decoration: none;
+          }
+         
+      width: 48%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="text-center mb-4">
+    <h2>Time Tracker</h2>
+    <input type="text" class="form-control w-50 mx-auto" id="taskInput" placeholder="What are you working on?">
+  </div>
+
+  <div class="progress-ring">
+    <svg width="220" height="220">
+      <circle class="background" r="100" cx="110" cy="110" />
+      <circle class="progress" r="100" cx="110" cy="110" />
+    </svg>
+    <div class="timer-text" id="timerDisplay">00:00</div>
+  </div>
+
+  <div class="text-center mt-4">
+    <button class="btn btn-success mx-2" onclick="startTimer()">Start</button>
+    <button class="btn btn-warning mx-2" onclick="pauseTimer()">Pause</button>
+    <button class="btn btn-danger mx-2" onclick="stopAndSave()">Stop & Save</button>
+  </div>
+
+  <div class="task-history" id="taskHistory">
+    <h4 class="mt-5">Work History</h4>
+    <div id="taskList"></div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="nav-bar d-flex justify-content-around align-items-center">
+    <button class="btn btn-outline-light" onclick="location.href='timer.html'">⏱ Timer</button>
+    <button class="btn btn-outline-light" onclick="location.href='weekly.html'">📊 Stats</button>
+  </div>
+
+  <script>
+    let timer;
+    let seconds = 0;
+    let isRunning = false;
+    const maxTime = 43200; // 10 minutes for full circle
+    const progressCircle = document.querySelector(".progress-ring .progress");
+    const radius = progressCircle.r.baseVal.value;
+    const circumference = 2 * Math.PI * radius;
+
+    progressCircle.style.strokeDasharray = circumference;
+    progressCircle.style.strokeDashoffset = circumference;
+
+    function formatTime(sec) {
+      const mins = Math.floor(sec / 60);
+      const secs = sec % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+    }
+
+    function updateDisplay() {
+      document.getElementById("timerDisplay").textContent = formatTime(seconds);
+      const progress = Math.min(seconds / maxTime, 1);
+      const offset = circumference * (1 - progress);
+      progressCircle.style.strokeDashoffset = offset;
+    }
+
+    function startTimer() {
+      if (!isRunning) {
+        isRunning = true;
+        timer = setInterval(() => {
+          seconds++;
+          updateDisplay();
+        }, 1000);
+      }
+    }
+
+    function pauseTimer() {
+      clearInterval(timer);
+      isRunning = false;
+    }
+
+    function stopAndSave() {
+  pauseTimer();
+  const taskName = document.getElementById("taskInput").value.trim();
+  if (!taskName) {
+    alert("Please enter your task name!");
+    return;
+  }
+
+  const formattedTime = formatTime(seconds);
+  const task = {
+    name: taskName,
+    time: formattedTime,
+    timestamp: new Date().toISOString() // Save the current timestamp
+  };
+
+  // Get existing tasks from localStorage or initialize an empty array
+  const taskHistory = JSON.parse(localStorage.getItem("taskHistory")) || [];
+  
+  // Add the new task to the taskHistory array
+  taskHistory.push(task);
+
+  // Save the updated taskHistory to localStorage
+  localStorage.setItem("taskHistory", JSON.stringify(taskHistory));
+
+  // Add task to the task list on the current page (for immediate feedback)
+  const taskList = document.getElementById("taskList");
+  const item = document.createElement("div");
+  item.className = "task-item";
+  item.innerHTML = `<strong>${taskName}</strong><br><small>Time: ${formattedTime}</small>`;
+  taskList.prepend(item); // Add to top
+
+  // Reset timer and input
+  seconds = 0;
+  updateDisplay();
+  document.getElementById("taskInput").value = '';
+}
+  </script>
+
+</body>
+</html>
